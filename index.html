@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiple Choice | Programación 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="shortcut icon" href="assets/images/utn-logo.jpg" type="image/x-icon">
+    <style>
+        :root {
+            --utn-blue: #003e7e;
+            --utn-light-blue: #0056b3;
+            --utn-gray: #f8f9fa;
+            --utn-accent: #ffb81c;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--utn-gray);
+            color: #333;
+        }
+        .bg-utn { background-color: var(--utn-blue); }
+        .text-utn { color: var(--utn-blue); }
+        
+        .hero-section {
+            background: linear-gradient(135deg, #001f3f 0%, #003e7e 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+
+        .option-card:hover:not(.disabled) {
+            transform: translateX(8px);
+            background-color: #ebf5ff;
+            border-left-color: var(--utn-light-blue);
+        }
+
+        .option-correct {
+            background-color: #dcfce7 !important;
+            border-left-color: #22c55e !important;
+            border-color: #22c55e !important;
+        }
+
+        .option-wrong {
+            background-color: #fee2e2 !important;
+            border-left-color: #ef4444 !important;
+            border-color: #ef4444 !important;
+        }
+
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+            background: var(--utn-accent);
+        }
+
+        .quiz-container {
+            max-width: 800px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-utn text-white sticky top-0 z-50 shadow-md">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-1 rounded">
+                    <img src="assets/images/utn-logo.jpg" alt="UTN" class="h-10">
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">UTN Avellaneda</h1>
+                    <p class="text-xs opacity-90 text-slate-200">Tecnicatura Universitaria en Programación</p>
+                </div>
+            </div>
+            <div id="scoreCounter" class="hidden md:block bg-white/10 px-4 py-1 rounded-full text-sm font-bold">
+                Puntaje: <span id="currentScore">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header / Hero -->
+    <header id="quizHeader" class="hero-section text-white py-12 text-center">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl md:text-5xl font-extrabold mb-2">Programación 1 - Multiple Choice</h2>
+            <p class="text-lg opacity-80 font-light mb-6">Contenido basado en la clase 1</p>
+            <div id="quizProgressContainer" class="max-w-md mx-auto hidden">
+                <div class="flex justify-between text-xs mb-1 font-bold uppercase tracking-wider">
+                    <span>Progreso del Examen</span>
+                    <span id="questionCount">Pregunta 1 de 10</span>
+                </div>
+                <div class="w-full bg-black/30 rounded-full h-2">
+                    <div id="quizProgressBar" class="h-2 rounded-full progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8 quiz-container">
+        
+        <!-- Pantalla de Inicio -->
+        <div id="startScreen" class="bg-white p-8 rounded-xl shadow-xl border-t-4 border-utn text-center">
+            <i class="fas fa-graduation-cap text-6xl text-utn mb-6"></i>
+            <h3 class="text-2xl font-bold mb-4">¿Listo para ponerte a prueba?</h3>
+            <p class="text-gray-600 mb-8">Este examen contiene preguntas sobre algoritmos, paradigmas, tipos de datos, operadores y reglas de estilo PEP 8. <br><span class="font-bold">¡Éxito!</span></p>
+            <button onclick="startQuiz()" class="bg-utn hover:bg-blue-800 text-white font-bold py-3 px-10 rounded-full transition-all transform hover:scale-105 shadow-lg">
+                Comenzar Examen
+            </button>
+        </div>
+
+        <!-- Contenedor de Preguntas -->
+        <div id="quizScreen" class="hidden">
+            <div id="questionBox" class="bg-white p-6 md:p-8 rounded-xl shadow-xl border-t-4 border-utn animate-fade">
+                <div id="categoryBadge" class="inline-block bg-blue-100 text-utn text-[10px] font-bold px-2 py-1 rounded uppercase mb-4 tracking-widest">
+                    Categoría
+                </div>
+                <h3 id="questionText" class="text-xl md:text-2xl font-bold mb-6 text-gray-800 leading-tight">
+                    Cargando pregunta...
+                </h3>
+                <div id="optionsContainer" class="space-y-3">
+                    <!-- Opciones se cargan aquí -->
+                </div>
+                
+                <div id="feedbackBox" class="mt-8 p-4 rounded-lg hidden animate-fade">
+                    <p id="feedbackText" class="text-sm font-medium"></p>
+                </div>
+
+                <div class="mt-8 flex justify-end">
+                    <button id="nextBtn" onclick="nextQuestion()" class="hidden bg-utn hover:bg-blue-800 text-white font-bold py-2 px-6 rounded-lg transition-all flex items-center">
+                        Siguiente <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Resultados -->
+        <div id="resultScreen" class="hidden bg-white p-8 rounded-xl shadow-xl border-t-4 border-utn text-center animate-fade">
+            <h3 class="text-3xl font-bold mb-2">Examen Finalizado</h3>
+            <div id="scoreGrade" class="text-6xl font-black text-utn my-6">0/10</div>
+            <p id="resultMessage" class="text-gray-600 mb-8 text-lg">Buen intento, sigue repasando los conceptos básicos.</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <p class="text-xs uppercase font-bold text-green-600">Correctas</p>
+                    <p id="correctTotal" class="text-2xl font-bold text-green-700">0</p>
+                </div>
+                <div class="bg-red-50 p-4 rounded-lg">
+                    <p class="text-xs uppercase font-bold text-red-600">Incorrectas</p>
+                    <p id="wrongTotal" class="text-2xl font-bold text-red-700">0</p>
+                </div>
+            </div>
+
+            <button onclick="resetQuiz()" class="text-utn font-bold hover:underline">
+                <i class="fas fa-redo mr-2"></i> Intentar de nuevo
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="bg-gray-900 text-gray-400 py-10 text-center text-sm border-t-8 border-utn">
+
+        <div class="container mx-auto px-4">
+
+            <div class="bg-white inline-block p-2 rounded mb-4">
+
+                <img src="assets/images/utn-logo.jpg" alt="UTN" class="h-8">
+
+            </div>
+
+            <p class="font-bold text-white mb-1 uppercase tracking-wider text-xs">UTN - Facultad Regional Avellaneda</p>
+
+            <p class="text-xs font-medium">Tecnicatura Universitaria en Programación</p>
+
+        </div>
+
+    </footer>
+
+    <script>
+        const quizData = [
+            {
+                category: "Fundamentos",
+                question: "¿Qué es un algoritmo según el contenido de la materia?",
+                options: [
+                    "Un lenguaje de programación de bajo nivel.",
+                    "Una secuencia finita de pasos bien definidos para resolver un problema.",
+                    "Un programa que traduce código de Python a binario.",
+                    "Una variable que puede cambiar su valor en memoria."
+                ],
+                answer: 1,
+                feedback: "Un algoritmo debe ser finito, definido, ordenado y tener entrada/salida."
+            },
+            {
+                category: "Lenguajes",
+                question: "¿Cuál es la principal característica de un lenguaje interpretado?",
+                options: [
+                    "Genera un archivo ejecutable antes de correr el programa.",
+                    "Es más rápido que un lenguaje compilado en ejecución.",
+                    "Traduce el código línea por línea al mismo tiempo que se ejecuta.",
+                    "No necesita un programa externo para funcionar."
+                ],
+                answer: 2,
+                feedback: "Python y JavaScript son ejemplos de lenguajes interpretados."
+            },
+            {
+                category: "Paradigmas",
+                question: "Según Edsger Dijkstra, ¿cuáles son las tres estructuras básicas del paradigma estructurado?",
+                options: [
+                    "Objetos, Clases y Métodos.",
+                    "Funciones, Recursión e Inmutabilidad.",
+                    "Secuencia, Selección e Iteración.",
+                    "Entrada, Proceso y Salida."
+                ],
+                answer: 2,
+                feedback: "La programación estructurada elimina el uso de 'GOTO' y se basa en estas tres estructuras de control."
+            },
+            {
+                category: "Tipos de Datos",
+                question: "En Python, ¿cuál de los siguientes tipos de datos es MUTABLE?",
+                options: [
+                    "Cadenas de caracteres (str)",
+                    "Listas (list)",
+                    "Tuplas (tuple)",
+                    "Enteros (int)"
+                ],
+                answer: 1,
+                feedback: "Las listas permiten modificar su contenido sin cambiar su identidad (ID) en memoria."
+            },
+            {
+                category: "Operadores",
+                question: "¿Qué resultado devuelve la operación 16 // 3 en Python?",
+                options: [
+                    "5.3333...",
+                    "1 (el resto)",
+                    "5 (división entera)",
+                    "Error de sintaxis"
+                ],
+                answer: 2,
+                feedback: "El operador // devuelve la parte entera de la división, descartando los decimales."
+            },
+            {
+                category: "Reglas de Estilo",
+                question: "¿Cuál es el tamaño máximo de línea recomendado por la PEP 8?",
+                options: [
+                    "120 caracteres.",
+                    "100 caracteres.",
+                    "79 caracteres.",
+                    "No hay límite mientras sea legible."
+                ],
+                answer: 2,
+                feedback: "Se recomienda 79 caracteres para facilitar la lectura y evitar el scroll horizontal."
+            },
+            {
+                category: "Memoria e Identidad",
+                question: "¿Qué función se utiliza para obtener la dirección de memoria única de un objeto en Python?",
+                options: [
+                    "type()",
+                    "id()",
+                    "mem()",
+                    "hex()"
+                ],
+                answer: 1,
+                feedback: "La función id() devuelve el identificador único que identifica al objeto durante su vida en memoria."
+            },
+            {
+                category: "Paradigmas",
+                question: "¿Qué caracteriza a una 'Función Pura' en la programación funcional?",
+                options: [
+                    "Siempre devuelve el mismo resultado para los mismos argumentos y no tiene efectos secundarios.",
+                    "Es una función que solo acepta números enteros como parámetros.",
+                    "Es una función que se llama a sí misma para resolver un problema.",
+                    "Es una función que modifica variables globales para ahorrar memoria."
+                ],
+                answer: 0,
+                feedback: "Las funciones puras son predecibles y no alteran el estado fuera de su alcance."
+            },
+            {
+                category: "Operadores",
+                question: "¿Cómo se llama oficialmente al operador ':=' introducido en Python 3.8?",
+                options: [
+                    "Operador de comparación.",
+                    "Operador Morsa (Walrus operator).",
+                    "Operador de identidad.",
+                    "Operador de asignación múltiple."
+                ],
+                answer: 1,
+                feedback: "Permite asignar un valor a una variable dentro de una expresión."
+            },
+            {
+                category: "Estilo",
+                question: "¿Qué utiliza Python para designar bloques de código (contextos), en lugar de llaves {}?",
+                options: [
+                    "Puntos y comas.",
+                    "Indentación (espacios en blanco).",
+                    "Paréntesis obligatorios.",
+                    "Palabras clave como BEGIN y END."
+                ],
+                answer: 1,
+                feedback: "La indentación es estructural en Python, no es solo por estética."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            document.getElementById('quizProgressContainer').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            answered = false;
+            
+            // UI Updates
+            document.getElementById('questionCount').textContent = `Pregunta ${currentQuestionIndex + 1} de ${quizData.length}`;
+            document.getElementById('quizProgressBar').style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+            document.getElementById('categoryBadge').textContent = currentQuestion.category;
+            document.getElementById('questionText').textContent = currentQuestion.question;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            currentQuestion.options.forEach((option, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-card bg-gray-50 border border-gray-200 p-4 rounded-lg font-medium text-gray-700 flex items-center shadow-sm';
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-full bg-white border border-gray-300 flex items-center justify-center mr-4 text-xs font-bold">${String.fromCharCode(65 + index)}</span>
+                    <span class="flex-1">${option}</span>
+                `;
+                btn.onclick = () => selectOption(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+        }
+
+        function selectOption(index, element) {
+            if (answered) return;
+            answered = true;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const allOptions = document.querySelectorAll('.option-card');
+            
+            allOptions.forEach(opt => opt.classList.add('disabled'));
+
+            if (index === currentQuestion.answer) {
+                element.classList.add('option-correct');
+                element.querySelector('span:first-child').classList.replace('bg-white', 'bg-green-500');
+                element.querySelector('span:first-child').classList.add('text-white');
+                score++;
+                showFeedback(true, currentQuestion.feedback);
+            } else {
+                element.classList.add('option-wrong');
+                element.querySelector('span:first-child').classList.replace('bg-white', 'bg-red-500');
+                element.querySelector('span:first-child').classList.add('text-white');
+                
+                // Show correct one
+                allOptions[currentQuestion.answer].classList.add('option-correct');
+                showFeedback(false, currentQuestion.feedback);
+            }
+
+            document.getElementById('currentScore').textContent = score;
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        function showFeedback(isCorrect, text) {
+            const box = document.getElementById('feedbackBox');
+            const txt = document.getElementById('feedbackText');
+            
+            box.classList.remove('hidden', 'bg-green-100', 'bg-red-100', 'text-green-800', 'text-red-800');
+            
+            if (isCorrect) {
+                box.classList.add('bg-green-100', 'text-green-800');
+                txt.innerHTML = `<i class="fas fa-check-circle mr-2"></i> ¡Correcto! ${text}`;
+            } else {
+                box.classList.add('bg-red-100', 'text-red-800');
+                txt.innerHTML = `<i class="fas fa-times-circle mr-2"></i> Incorrecto. ${text}`;
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('quizProgressContainer').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            const percentage = (score / quizData.length) * 100;
+            document.getElementById('scoreGrade').textContent = `${score}/${quizData.length}`;
+            document.getElementById('correctTotal').textContent = score;
+            document.getElementById('wrongTotal').textContent = quizData.length - score;
+
+            let msg = "";
+            if (percentage >= 80) msg = "¡Excelente desempeño! Tienes los conceptos muy claros.";
+            else if (percentage >= 60) msg = "¡Aprobado! Pero te recomendamos repasar los puntos donde fallaste.";
+            else msg = "Debes estudiar más. Repasa las diapositivas de la materia.";
+            
+            document.getElementById('resultMessage').textContent = msg;
+        }
+
+        function resetQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            document.getElementById('currentScore').textContent = "0";
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
